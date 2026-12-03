@@ -11,6 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: |
+          mkdir -p src_project
+          unzip -q joss-ylm-android.zip -d src_project
+          # cari folder yang berisi settings.gradle (otomatis, apapun nama foldernya)
+          SETTINGS=$(find src_project -name "settings.gradle*" -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle tidak ditemukan di dalam zip"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Project ditemukan di: $PROJECT_DIR"
+          ls -la "$PROJECT_DIR"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,11 +36,11 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: JOSS-BK-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
